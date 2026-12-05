@@ -337,6 +337,7 @@ pre{padding:18px 18px 18px 20px;font-size:14px;line-height:1.75}
 .author-lines{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:9px;font-size:15.5px}
 .author-lines li{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .author-lines a{font-weight:700;word-break:break-all}
+.gate-note-alert{outline:2px solid var(--amber);border-radius:12px;padding:10px;background:var(--amber-bg)}
 .author-lines .zalo-num{font-weight:800;color:var(--ink);text-decoration:none}
 .author-lines .zalo-num:hover{color:var(--teal);text-decoration:underline}
 .link-title{font-size:13px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
@@ -5358,11 +5359,34 @@ renderCatChips(); renderExChips(); renderExDesc(); updateLabProg(); syncGutter()
     document.body.classList.remove('gate-open');
     setTimeout(function(){ gate.hidden=true; gate.classList.remove('gate-leaving'); },260);
   }
-  if(gate&&isPhone()){
+  /* Trình duyệt nhúng trong app (Zalo, Facebook, Messenger, Instagram, TikTok, Line…) */
+  var UA=navigator.userAgent||'';
+  var inApp=/Zalo|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|TikTok|musical_ly|BytedanceWebview|MicroMessenger|; wv\)/i.test(UA);
+  var isAndroid=/Android/i.test(UA), isIOS=/iPhone|iPad|iPod/i.test(UA);
+  function openExternal(){
+    var url=location.href;
+    if(isAndroid){
+      /* intent:// mở thẳng Chrome; nếu máy không có Chrome thì mở trình duyệt mặc định */
+      var noScheme=url.replace(/^https?:\/\//,'');
+      location.href='intent://'+noScheme+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+      setTimeout(function(){ location.href='intent://'+noScheme+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end'; },1200);
+    } else if(isIOS){
+      /* iOS 17+: x-safari-https:// mở thẳng Safari */
+      location.href='x-safari-'+url;
+    }
+    /* Nếu app chặn không cho mở ra ngoài: hiện hướng dẫn bấm ⋯ → Mở bằng trình duyệt */
+    setTimeout(function(){
+      var n=gate&&gate.querySelector('.gate-note');
+      if(n){ n.classList.add('gate-note-alert'); n.scrollIntoView({behavior:'smooth',block:'center'}); }
+      if(gateBtn) gateBtn.textContent='Vẫn ở trong app? Làm theo hướng dẫn dưới đây';
+    },2500);
+  }
+  /* Chỉ hiện cổng khi đang mở trong app (Zalo, Facebook…); trình duyệt thật thì vào học luôn */
+  if(gate&&isPhone()&&inApp){
     gate.hidden=false;
     document.body.classList.add('gate-open');
   }
-  if(gateBtn) gateBtn.addEventListener('click',dismissGate);
+  if(gateBtn) gateBtn.addEventListener('click',function(){ if(inApp) openExternal(); else dismissGate(); });
   window.addEventListener('resize',function(){
     if(gate&&!gate.hidden&&window.innerWidth>860) dismissGate();
   });
